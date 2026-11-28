@@ -180,6 +180,14 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
+    // Short textable early-access invite links: https://75golf.com/i/75-XXXXXX -> /?invite=75-XXXXXX
+    const invMatch = /^\/i\/([A-Za-z0-9-]+)\/?$/.exec(url.pathname);
+    if (invMatch && (request.method === 'GET' || request.method === 'HEAD')) {
+      const dest = new URL('/', url.origin);
+      dest.searchParams.set('invite', invMatch[1].toUpperCase());
+      return Response.redirect(dest.toString(), 302);
+    }
+
     if (url.pathname === '/api/signup' && request.method === 'POST') {
       try {
         const body = await request.json();
@@ -269,7 +277,7 @@ export default {
 
         if (email) {
           const shipLine = [address, [city, state].filter(Boolean).join(', '), zip].filter(Boolean).join(' · ');
-          const linksList = codes.map(c => `https://75golf.com/?invite=${c}`).join('\n');
+          const linksList = codes.map(c => `https://75golf.com/i/${c}`).join('\n');
           const subject = `[Inside 75] New Early Access Order ${ref}: ${name || email}`;
           const text = `New Inside 75 Early Access order reserved!\n\nOrder Ref: ${ref}\nBuyer: ${name || '(not provided)'}\nEmail: ${email}\nKit: ${kit || '(see details)'}\nCode Used: ${usedCode || '(none)'}\nTablet: ${tablet || '(unspecified)'}\nShipping: ${shipLine || state || '(unspecified)'}\n\n5 Share Links Minted:\n${linksList}\n\nView orders in Supabase:\n${SB_DASH_BASE}`;
           const html = `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:580px;color:#0B1A33">

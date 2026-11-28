@@ -202,6 +202,7 @@ const header = (here) => `${promoBar}
     <a href="${home('#faq')}">FAQ</a>
   </nav>
   <div class="nav-actions">
+    <button type="button" class="prof-btn" id="profNavBtn" data-prof-open aria-label="My Inside 75 Profile">Sign in</button>
     <button type="button" class="cartbtn" data-cart-open data-cart-btn${EA_ON ? ' hidden' : ''} aria-label="Open shopping cart">${I.cart}<i data-cart-count hidden>0</i></button>
     <a class="btn primary sm" href="${page('/kit')}" data-ea-cta>${EA_ON ? 'Early Access' : 'Order Now'}</a>
     <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mobNav" aria-label="Toggle navigation menu">${I.menu}</button>
@@ -213,6 +214,7 @@ const header = (here) => `${promoBar}
   <a href="${page('/compare')}">Compare</a>
   <a href="${page('/kit')}">Clip Kits</a>
   <a href="${home('#faq')}">FAQ</a>
+  <button type="button" class="btn line" id="profMobBtn" data-prof-open style="width:100%">Sign in / My Invites</button>
   <a class="btn primary" href="${page('/kit')}" data-ea-cta>${EA_ON ? 'Early Access, From $' + P.one.price : 'Order Now, From $' + P.one.price}</a>
 </nav>
 </header>`;
@@ -287,6 +289,60 @@ const eaModal = EA_ON ? `<div class="ea-modal-bg" id="eaModal" hidden role="dial
   </div>
 </div>` : '';
 
+const profModal = `<div class="ea-modal-bg" id="profModal" hidden role="dialog" aria-modal="true" aria-labelledby="profModalTitle">
+  <div class="ea-modal prof-modal">
+    <button type="button" class="x" data-prof-close aria-label="Close profile dialog">&times;</button>
+    <div class="eyebrow">Inside 75 Profile</div>
+    <h3 id="profModalTitle">Sign in to Inside 75</h3>
+    <div id="profSignedOut">
+      <p class="ea-sub" id="profSub">Use the same email as your tablet app. We will send a 6-digit code so you can grab your 5 personal Early Access links to text buddies.</p>
+      <form id="profEmailForm">
+        <div class="field"><label for="profEmail">Email address</label><input id="profEmail" name="email" type="email" required autocomplete="email" placeholder="you@example.com"></div>
+        <button type="submit" class="btn primary" id="profSendBtn" style="width:100%">Email 6-Digit Code</button>
+        <p class="msg" id="profEmailMsg" role="status" hidden></p>
+      </form>
+      <form id="profCodeForm" hidden>
+        <p class="ea-sub" id="profCodeSub">Enter the 6-digit code we emailed you.</p>
+        <div class="field"><label for="profCode">6-digit code</label><input id="profCode" name="code" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" placeholder="123456" style="letter-spacing:0.18em;text-align:center;font-weight:700;font-size:18px"></div>
+        <button type="submit" class="btn primary" id="profVerifyBtn" style="width:100%">Confirm Code</button>
+        <button type="button" class="btn line sm" id="profBackEmail" style="width:100%;margin-top:8px">Use a different email</button>
+        <p class="msg" id="profCodeMsg" role="status" hidden></p>
+      </form>
+    </div>
+    <div id="profSignedIn" hidden>
+      <div class="prof-head-row">
+        <div>
+          <strong id="profDisplayHead" style="font-size:18px;color:var(--navy)">Inside 75 Golfer</strong>
+          <div class="prof-email" id="profEmailLabel"></div>
+        </div>
+        <button type="button" class="btn line sm" id="profSignOut">Sign out</button>
+      </div>
+      <form id="profNameForm" class="prof-inline">
+        <input id="profNameIn" type="text" maxlength="32" placeholder="Your display name (shown to buddies)" aria-label="Display name">
+        <button type="submit" class="btn line sm" id="profNameBtn">Save name</button>
+      </form>
+      <p class="msg" id="profBannerMsg" role="status" hidden></p>
+      <div class="prof-sec">
+        <h4 id="profInvHeading">Your 5 Early Access links to text</h4>
+        <p style="font-size:13.5px;color:var(--ink-2);margin:0 0 12px">Send a link to a golf buddy by text. When they sign in with it, you connect automatically.</p>
+        <div id="profInvList"><p class="msg">Loading your personal links...</p></div>
+      </div>
+      <div class="prof-sec" id="profBuddiesSec" hidden>
+        <h4>Connected buddies</h4>
+        <div class="prof-buddies" id="profBuddiesList"></div>
+      </div>
+      <div class="prof-sec">
+        <h4>Have a buddy's invite code?</h4>
+        <form id="profClaimForm" class="prof-inline">
+          <input id="profClaimIn" type="text" maxlength="24" placeholder="e.g. 75-482910" aria-label="Buddy invite code" style="text-transform:uppercase;font-weight:600">
+          <button type="submit" class="btn primary sm" id="profClaimBtn">Connect</button>
+        </form>
+        <p class="msg" id="profClaimMsg" role="status" hidden></p>
+      </div>
+    </div>
+  </div>
+</div>`;
+
 const cartDrawer = `<div class="scrim" data-cart-close hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="Shopping cart">
   <header><h3 style="margin:0">Your Cart</h3><button type="button" class="x" data-cart-close aria-label="Close cart">&times;</button></header>
@@ -299,7 +355,7 @@ const cartDrawer = `<div class="scrim" data-cart-close hidden></div>
     <a class="btn primary" id="goCheckout" href="${page('/checkout')}">Proceed to Checkout</a>
     <button type="button" class="btn line sm" data-cart-close>Continue Shopping</button>
   </div>
-</aside>${eaModal}`;
+</aside>${eaModal}${profModal}`;
 
 // ---------- client-side runtime (cart, Early Access, UTM/ecommerce events, video switcher, 360 viewer, telemetry, checkout) ----------
 const clientConfig = {
@@ -319,6 +375,7 @@ const clientConfig = {
   checkoutPage: page('/checkout'),
   signupEndpoint: cfg.signupEndpoint || '',
   signupKey: cfg.signupKey || '',
+  sbUrl: cfg.signupEndpoint ? new URL(cfg.signupEndpoint).origin : 'https://fmyjsfixxmobdrhefuzl.supabase.co',
 };
 
 const coreJs = `(function(){
@@ -496,18 +553,32 @@ function eaLocalMint(seed){
   return out;
 }
 function eaGetCode(){try{return localStorage.getItem('i75ea')||'';}catch(e){return '';}}
-function eaSetCode(c){try{if(c)localStorage.setItem('i75ea',c);else localStorage.removeItem('i75ea');}catch(e){}}
+function eaGetInviter(){try{return localStorage.getItem('i75ea_inviter')||'';}catch(e){return '';}}
+function eaSetCode(c,inviter){
+  try{
+    if(c){
+      localStorage.setItem('i75ea',c);
+      if(inviter)localStorage.setItem('i75ea_inviter',inviter);
+    }else{
+      localStorage.removeItem('i75ea');
+      localStorage.removeItem('i75ea_inviter');
+    }
+  }catch(e){}
+}
 function eaIsUnlocked(){return !(C.earlyAccess&&C.earlyAccess.enabled)||Boolean(eaGetCode());}
 window.i75eaUnlocked=eaIsUnlocked;
 window.i75eaCode=eaGetCode;
 
-window.i75verifyCode=function(raw){
+window.i75verifyInvite=function(raw){
   var clean=String(raw||'').trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');
   if(!clean)return Promise.resolve(null);
   return fetch('/api/invite/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:clean})})
-    .then(function(r){return r.ok?r.json().then(function(d){return d&&d.valid?d.code:null;}):null;})
-    .catch(function(){return eaLocalVerify(clean);})
-    .then(function(ok){return ok||eaLocalVerify(clean);});
+    .then(function(r){return r.ok?r.json().then(function(d){return d&&d.valid?{code:d.code,inviter_name:d.inviter_name||'',kind:d.kind||''}:null;}):null;})
+    .catch(function(){var ok=eaLocalVerify(clean);return ok?{code:ok,inviter_name:'',kind:'edge'}:null;})
+    .then(function(res){if(res)return res;var ok=eaLocalVerify(clean);return ok?{code:ok,inviter_name:'',kind:'edge'}:null;});
+};
+window.i75verifyCode=function(raw){
+  return window.i75verifyInvite(raw).then(function(res){return res?res.code:null;});
 };
 window.i75mintPasses=function(ref,meta){
   var payload=Object.assign({ref:ref},meta||{});
@@ -517,7 +588,7 @@ window.i75mintPasses=function(ref,meta){
 };
 
 function syncEarlyAccessUI(){
-  var unlocked=eaIsUnlocked(),code=eaGetCode();
+  var unlocked=eaIsUnlocked(),code=eaGetCode(),inviter=eaGetInviter();
   document.documentElement.setAttribute('data-ea',unlocked?'unlocked':'locked');
   document.querySelectorAll('[data-ea-locked]').forEach(function(n){n.hidden=unlocked;});
   document.querySelectorAll('[data-ea-unlocked]').forEach(function(n){n.hidden=!unlocked;});
@@ -526,7 +597,10 @@ function syncEarlyAccessUI(){
   var pt=$('promoText'),pb=$('promoBtn');
   if(pt&&pb&&C.earlyAccess&&C.earlyAccess.enabled){
     if(unlocked){
-      pt.innerHTML='<strong>Early Access Unlocked ('+code+')</strong>';
+      pt.textContent='';
+      var st=document.createElement('strong');
+      st.textContent=inviter?(inviter+' invited you · Early Access Unlocked'):('Early Access Unlocked ('+code+')');
+      pt.appendChild(st);
       pb.textContent='Order Your Kit';
       pb.setAttribute('data-ea-go-kit','1');
     }else{
@@ -540,7 +614,7 @@ function syncEarlyAccessUI(){
       a.textContent=a.textContent.indexOf('From')>=0?'Order Now, From $119':'Order Now';
     }
   });
-  document.dispatchEvent(new CustomEvent('i75ea:change',{detail:{unlocked:unlocked,code:code}}));
+  document.dispatchEvent(new CustomEvent('i75ea:change',{detail:{unlocked:unlocked,code:code,inviter:inviter}}));
 }
 window.i75syncEA=syncEarlyAccessUI;
 
@@ -619,13 +693,14 @@ function handleCodeSubmit(inputEl,msgEl,btnEl,onUnlock){
   if(!raw)return;
   if(btnEl)btnEl.disabled=true;
   if(msgEl)msgEl.hidden=true;
-  window.i75verifyCode(raw).then(function(valid){
+  window.i75verifyInvite(raw).then(function(res){
     if(btnEl)btnEl.disabled=false;
-    if(valid){
-      eaSetCode(valid);
+    if(res&&res.code){
+      eaSetCode(res.code,res.inviter_name||'');
       syncEarlyAccessUI();
-      if(msgEl){msgEl.textContent='Early Access unlocked! Ordering is now open.';msgEl.className='msg ok';msgEl.hidden=false;}
-      if(onUnlock)onUnlock(valid);
+      var greet=res.inviter_name?(res.inviter_name+' invited you! Early Access unlocked.'):'Early Access unlocked! Ordering is now open.';
+      if(msgEl){msgEl.textContent=greet;msgEl.className='msg ok';msgEl.hidden=false;}
+      if(onUnlock)onUnlock(res.code);
     }else{
       if(msgEl){msgEl.textContent='We did not recognize that code. Double-check with your friend or join the waitlist.';msgEl.className='msg bad';msgEl.hidden=false;}
     }
@@ -650,15 +725,16 @@ document.querySelectorAll('form[data-ea-inline]').forEach(function(f){
   });
 });
 
-// Auto-unlock if arriving with ?invite=CODE or ?code=CODE
+// Auto-unlock if arriving with ?invite=CODE or ?code=CODE (including redirects from /i/CODE)
 try{
   var uq=new URLSearchParams(location.search);
   var urlCode=uq.get('invite')||uq.get('code');
   if(urlCode){
-    window.i75verifyCode(urlCode).then(function(valid){
-      if(valid){
-        eaSetCode(valid);
+    window.i75verifyInvite(urlCode).then(function(res){
+      if(res&&res.code){
+        eaSetCode(res.code,res.inviter_name||'');
         syncEarlyAccessUI();
+        if(window.i75claimPendingInvite)window.i75claimPendingInvite(res.code);
         try{
           uq.delete('invite');uq.delete('code');
           var qstr=uq.toString();
@@ -669,6 +745,248 @@ try{
   }
 }catch(e){}
 syncEarlyAccessUI();
+
+// Inside 75 Player Profile (6-digit email code via Supabase Auth + 5 textable /i/<code> links + buddies)
+(function(){
+  var pm=$('profModal');if(!pm)return;
+  var SB=C.sbUrl||'https://fmyjsfixxmobdrhefuzl.supabase.co';
+  var KEY=C.signupKey||'';
+  var pendingEmail='';
+  function loadAuth(){try{return JSON.parse(localStorage.getItem('i75auth')||'null');}catch(e){return null;}}
+  function saveAuth(s){try{if(s)localStorage.setItem('i75auth',JSON.stringify(s));else localStorage.removeItem('i75auth');}catch(e){}}
+  function sbFetch(path,opts,tok){
+    var h={'Content-Type':'application/json','Accept':'application/json',apikey:KEY};
+    if(tok)h['Authorization']='Bearer '+tok;
+    return fetch(SB+path,Object.assign({headers:h},opts||{}));
+  }
+  function ensureSession(){
+    var s=loadAuth();
+    if(!s||!s.access_token)return Promise.resolve(null);
+    if(s.expires_at&&Date.now()<s.expires_at-120000)return Promise.resolve(s);
+    if(!s.refresh_token){saveAuth(null);return Promise.resolve(null);}
+    return sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){
+        if(!d||!d.access_token){saveAuth(null);return null;}
+        var ns={access_token:d.access_token,refresh_token:d.refresh_token,expires_at:Date.now()+(d.expires_in||3600)*1000,user_id:(d.user&&d.user.id)||s.user_id||'',email:(d.user&&d.user.email)||s.email||'',display_name:s.display_name||''};
+        saveAuth(ns);return ns;
+      }).catch(function(){return s;});
+  }
+  function syncNav(s){
+    var nb=$('profNavBtn'),mb2=$('profMobBtn');
+    if(s&&s.access_token){
+      var lbl=(s.display_name||'').trim()||((s.email||'').split('@')[0])||'My Profile';
+      if(nb){nb.textContent='';nb.appendChild(el('span','prof-dot'));nb.appendChild(document.createTextNode(lbl.slice(0,14)));}
+      if(mb2)mb2.textContent=lbl+' · My Invites';
+    }else{
+      if(nb)nb.textContent='Sign in';
+      if(mb2)mb2.textContent='Sign in / My Invites';
+    }
+  }
+  function shareInvite(url,btn){
+    var txt='Check out Inside 75, my short-game setup at home. Here is an early access spot: '+url;
+    if(navigator.share){
+      navigator.share({title:'Inside 75 Early Access',text:'Check out Inside 75, my short-game setup at home. Here is an early access spot:',url:url}).catch(function(){});
+      return;
+    }
+    try{navigator.clipboard.writeText(txt);}catch(e){}
+    if(btn){var prev=btn.textContent;btn.textContent='Copied text!';btn.classList.add('copied');setTimeout(function(){btn.textContent=prev;btn.classList.remove('copied');},1600);}
+  }
+  function renderInvites(invs,buddies){
+    var box=$('profInvList'),hd=$('profInvHeading');
+    if(!box)return;
+    box.textContent='';
+    if(!Array.isArray(invs)||!invs.length){
+      box.appendChild(el('p','msg','No invite links loaded yet. Refresh to try again.'));
+    }else{
+      var left=invs.filter(function(x){return !x.claimed;}).length;
+      if(hd)hd.textContent='Your Early Access links ('+left+' of '+invs.length+' left)';
+      invs.forEach(function(inv){
+        var url=inv.share_url||('https://75golf.com/i/'+inv.code);
+        var row=el('div','ea-link-row');
+        var meta=el('div','ea-link-meta');
+        meta.appendChild(el('code',null,url.replace('https://','')));
+        meta.appendChild(el('small',null,inv.claimed?(inv.claimed_by_name?('Claimed by '+inv.claimed_by_name):'Claimed'):('Ready to text · Code '+inv.code)));
+        row.appendChild(meta);
+        if(inv.claimed){
+          row.appendChild(el('span','ea-used','Used'));
+        }else{
+          var b=el('button',null,navigator.share?'Text / Share':'Copy text');
+          b.type='button';
+          b.onclick=function(){shareInvite(url,b);};
+          row.appendChild(b);
+        }
+        box.appendChild(row);
+      });
+    }
+    var bsec=$('profBuddiesSec'),blist=$('profBuddiesList');
+    if(bsec&&blist){
+      blist.textContent='';
+      if(Array.isArray(buddies)&&buddies.length){
+        buddies.forEach(function(bd){blist.appendChild(el('span','prof-buddy-pill',bd.display_name||'Inside 75 golfer'));});
+        bsec.hidden=false;
+      }else{
+        bsec.hidden=true;
+      }
+    }
+  }
+  function loadProfileData(s){
+    if(!s||!s.access_token)return Promise.resolve();
+    var tok=s.access_token;
+    if($('profEmailLabel'))$('profEmailLabel').textContent=s.email||'';
+    if($('profDisplayHead'))$('profDisplayHead').textContent=s.display_name||'Inside 75 Golfer';
+    if($('profNameIn'))$('profNameIn').value=s.display_name||'';
+    var pProf=sbFetch('/rest/v1/profiles?user_id=eq.'+encodeURIComponent(s.user_id)+'&select=display_name',{},tok)
+      .then(function(r){return r.ok?r.json():[];})
+      .then(function(rows){
+        var dn=(rows&&rows[0]&&rows[0].display_name)||'';
+        if(dn){s.display_name=dn;saveAuth(s);syncNav(s);if($('profDisplayHead'))$('profDisplayHead').textContent=dn;if($('profNameIn'))$('profNameIn').value=dn;}
+      }).catch(function(){});
+    var pendingCode=eaGetCode();
+    var pClaim=pendingCode?sbFetch('/rest/v1/rpc/claim_early_access_invite',{method:'POST',body:JSON.stringify({p_code:pendingCode})},tok)
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){
+        if(d&&d.ok&&d.inviter_name&&$('profBannerMsg')){
+          $('profBannerMsg').textContent='Connected with '+d.inviter_name+' via Early Access invite!';
+          $('profBannerMsg').className='msg ok';$('profBannerMsg').hidden=false;
+        }
+      }).catch(function(){}):Promise.resolve();
+    return Promise.all([pProf,pClaim]).then(function(){
+      return sbFetch('/rest/v1/rpc/ensure_member_invites',{method:'POST',body:'{}'},tok).catch(function(){});
+    }).then(function(){
+      return Promise.all([
+        sbFetch('/rest/v1/rpc/my_early_access_invites',{method:'POST',body:'{}'},tok).then(function(r){return r.ok?r.json():[];}).catch(function(){return [];}),
+        sbFetch('/rest/v1/rpc/my_buddies',{method:'POST',body:'{}'},tok).then(function(r){return r.ok?r.json():[];}).catch(function(){return [];}),
+      ]);
+    }).then(function(res){renderInvites(res[0],res[1]);});
+  }
+  window.i75claimPendingInvite=function(code){
+    ensureSession().then(function(s){
+      if(!s||!s.access_token||!code)return;
+      sbFetch('/rest/v1/rpc/claim_early_access_invite',{method:'POST',body:JSON.stringify({p_code:code})},s.access_token).catch(function(){});
+    });
+  };
+  function openProf(){
+    ensureSession().then(function(s){
+      syncNav(s);
+      var outBox=$('profSignedOut'),inBox=$('profSignedIn'),t=$('profModalTitle');
+      if(s&&s.access_token){
+        if(t)t.textContent='Your Inside 75 Profile';
+        if(outBox)outBox.hidden=true;
+        if(inBox)inBox.hidden=false;
+        loadProfileData(s);
+      }else{
+        if(t)t.textContent='Sign in to Inside 75';
+        if(outBox)outBox.hidden=false;
+        if(inBox)inBox.hidden=true;
+        if($('profEmailForm'))$('profEmailForm').hidden=false;
+        if($('profCodeForm'))$('profCodeForm').hidden=true;
+      }
+      pm.hidden=false;
+    });
+  }
+  function closeProf(){pm.hidden=true;}
+  document.querySelectorAll('[data-prof-open]').forEach(function(b){b.addEventListener('click',function(){if(mn)mn.hidden=true;openProf();});});
+  document.querySelectorAll('[data-prof-close]').forEach(function(b){b.addEventListener('click',closeProf);});
+  pm.addEventListener('click',function(e){if(e.target===pm)closeProf();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeProf();});
+  var ef=$('profEmailForm'),cf=$('profCodeForm'),nf=$('profNameForm'),clF=$('profClaimForm');
+  if(ef){
+    ef.addEventListener('submit',function(e){
+      e.preventDefault();
+      var em=$('profEmail').value.trim().toLowerCase(),btn=$('profSendBtn'),msg=$('profEmailMsg');
+      if(!em)return;
+      btn.disabled=true;btn.textContent='Sending...';if(msg)msg.hidden=true;
+      sbFetch('/auth/v1/otp',{method:'POST',body:JSON.stringify({email:em,create_user:true})})
+        .then(function(r){
+          btn.disabled=false;btn.textContent='Email 6-Digit Code';
+          if(r.ok){
+            pendingEmail=em;
+            ef.hidden=true;if(cf)cf.hidden=false;
+            if($('profCodeSub'))$('profCodeSub').textContent='We sent a 6-digit code to '+em+'.';
+            if($('profCode'))$('profCode').focus();
+          }else{
+            if(msg){msg.textContent='Could not send a code right now. Wait a moment and try again.';msg.className='msg bad';msg.hidden=false;}
+          }
+        }).catch(function(){
+          btn.disabled=false;btn.textContent='Email 6-Digit Code';
+          if(msg){msg.textContent='No connection. Try again in a moment.';msg.className='msg bad';msg.hidden=false;}
+        });
+    });
+  }
+  if($('profBackEmail'))$('profBackEmail').onclick=function(){if(cf)cf.hidden=true;if(ef)ef.hidden=false;};
+  if(cf){
+    cf.addEventListener('submit',function(e){
+      e.preventDefault();
+      var tok=($('profCode').value||'').replace(/[^0-9]/g,''),btn=$('profVerifyBtn'),msg=$('profCodeMsg');
+      if(tok.length!==6){if(msg){msg.textContent='Enter the 6-digit code from your email.';msg.className='msg bad';msg.hidden=false;}return;}
+      btn.disabled=true;btn.textContent='Checking...';if(msg)msg.hidden=true;
+      sbFetch('/auth/v1/verify',{method:'POST',body:JSON.stringify({type:'email',email:pendingEmail,token:tok})})
+        .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+        .then(function(res){
+          btn.disabled=false;btn.textContent='Confirm Code';
+          if(res.ok&&res.d&&res.d.access_token){
+            var s={access_token:res.d.access_token,refresh_token:res.d.refresh_token,expires_at:Date.now()+(res.d.expires_in||3600)*1000,user_id:(res.d.user&&res.d.user.id)||'',email:(res.d.user&&res.d.user.email)||pendingEmail,display_name:''};
+            saveAuth(s);openProf();
+          }else{
+            if(msg){msg.textContent='That code did not work. Check it or request a new one.';msg.className='msg bad';msg.hidden=false;}
+          }
+        }).catch(function(){
+          btn.disabled=false;btn.textContent='Confirm Code';
+          if(msg){msg.textContent='Could not verify right now. Try again.';msg.className='msg bad';msg.hidden=false;}
+        });
+    });
+  }
+  if($('profSignOut'))$('profSignOut').onclick=function(){saveAuth(null);syncNav(null);openProf();};
+  if(nf){
+    nf.addEventListener('submit',function(e){
+      e.preventDefault();
+      var dn=($('profNameIn').value||'').trim(),btn=$('profNameBtn'),msg=$('profBannerMsg');
+      if(!dn)return;
+      ensureSession().then(function(s){
+        if(!s)return;
+        btn.disabled=true;
+        var h={'Content-Type':'application/json',apikey:KEY,'Authorization':'Bearer '+s.access_token,'Prefer':'resolution=merge-duplicates,return=minimal'};
+        fetch(SB+'/rest/v1/profiles',{method:'POST',headers:h,body:JSON.stringify({user_id:s.user_id,display_name:dn,updated_at:new Date().toISOString()})})
+          .then(function(r){
+            btn.disabled=false;
+            if(r.ok){
+              s.display_name=dn;saveAuth(s);syncNav(s);
+              if($('profDisplayHead'))$('profDisplayHead').textContent=dn;
+              if(msg){msg.textContent='Display name saved.';msg.className='msg ok';msg.hidden=false;}
+            }
+          }).catch(function(){btn.disabled=false;});
+      });
+    });
+  }
+  if(clF){
+    clF.addEventListener('submit',function(e){
+      e.preventDefault();
+      var raw=($('profClaimIn').value||'').trim(),btn=$('profClaimBtn'),msg=$('profClaimMsg');
+      if(!raw)return;
+      ensureSession().then(function(s){
+        if(!s)return;
+        btn.disabled=true;if(msg)msg.hidden=true;
+        sbFetch('/rest/v1/rpc/claim_early_access_invite',{method:'POST',body:JSON.stringify({p_code:raw})},s.access_token)
+          .then(function(r){return r.json();})
+          .then(function(d){
+            btn.disabled=false;
+            if(d&&d.ok){
+              $('profClaimIn').value='';
+              eaSetCode(d.code||raw.toUpperCase(),d.inviter_name||'');syncEarlyAccessUI();
+              if(msg){msg.textContent=d.inviter_name?('Connected with '+d.inviter_name+'!'):'Invite claimed!';msg.className='msg ok';msg.hidden=false;}
+              loadProfileData(s);
+            }else{
+              var err=d&&d.error;
+              var t=err==='own_invite'?'That is one of your own invite codes.':err==='already_used'?'That invite code has already been used.':'That code was not found. Double-check with your buddy.';
+              if(msg){msg.textContent=t;msg.className='msg bad';msg.hidden=false;}
+            }
+          }).catch(function(){btn.disabled=false;});
+      });
+    });
+  }
+  ensureSession().then(syncNav);
+})();
 })();`;
 
 // ---------- HOME PAGE ----------
@@ -1600,11 +1918,15 @@ ${coreJs}
       if(!codes||!codes.length)return;
       list.textContent='';
       codes.forEach(function(cd){
-        var url='https://75golf.com/?invite='+cd;
+        var url='https://75golf.com/i/'+cd;
         var row=document.createElement('div');row.className='ea-link-row';
-        var codeEl=document.createElement('code');codeEl.textContent=url;
-        var btn=document.createElement('button');btn.type='button';btn.textContent='Copy Link';
+        var codeEl=document.createElement('code');codeEl.textContent=url.replace('https://','');
+        var btn=document.createElement('button');btn.type='button';btn.textContent=navigator.share?'Text / Share':'Copy Link';
         btn.onclick=function(){
+          if(navigator.share){
+            navigator.share({title:'Inside 75 Early Access',text:'Check out Inside 75, my short-game setup at home. Here is an early access spot:',url:url}).catch(function(){});
+            return;
+          }
           try{navigator.clipboard.writeText(url);}catch(e){}
           btn.textContent='Copied!';btn.classList.add('copied');
           setTimeout(function(){btn.textContent='Copy Link';btn.classList.remove('copied');},1500);
