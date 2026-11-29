@@ -77,7 +77,7 @@ function mintCodesFallback(seed, count, env) {
   return out;
 }
 
-const DEFAULT_NOTIFY_TO = 'helveytr@gmail.com';
+const DEFAULT_NOTIFY_TO = 'hello@75golf.com';
 const DEFAULT_NOTIFY_FROM = 'Inside 75 <alerts@75golf.com>';
 const SB_DASH_BASE = 'https://supabase.com/dashboard/project/fmyjsfixxmobdrhefuzl/editor';
 
