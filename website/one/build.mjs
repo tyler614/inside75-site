@@ -2051,24 +2051,37 @@ ${cartDrawer}
 <script>${coreJs}</script>`;
 
 const privacyHtml = `
-<p><strong>Effective Date:</strong> November 26, 2026</p>
-<p>This Privacy Policy explains how 75 Golf LLC ("Inside 75", "we", "us") collects, uses, and protects information when you visit <strong>75golf.com</strong> or place an order for an Inside 75 Clip Kit. The Inside 75 tablet app has its own separate in-app privacy policy.</p>
-<h2>1. Information We Collect</h2>
+<p><strong>Effective Date:</strong> November 28, 2026</p>
+<p>This Privacy Policy explains how 75 Golf LLC ("Inside 75", "we", "us") collects, uses, and protects your information across both the <strong>Inside 75 tablet app</strong> (iPad and Android) and <strong>75golf.com</strong> (including early-access reservations, Clip Kit hardware orders, and buddy invite links). There are no ads, no cross-app tracking, and we never sell your personal information.</p>
+<h2>1. Inside 75 App: Accounts, Cloud Sync &amp; Buddies</h2>
 <ul>
-  <li><strong>Email &amp; Order Details:</strong> When you reserve or order a Clip Kit or join our email list, we collect the email address and shipping details you submit so we can fulfill your order or notify you about shipping batches.</li>
-  <li><strong>Basic Site Analytics:</strong> 75golf.com is delivered through Cloudflare. When optional marketing pixels or analytics are active, we measure aggregate visits, ad attribution (UTM parameters), and cart events to understand which products golfers are looking for.</li>
-  <li><strong>Payment Processing:</strong> When Stripe checkout is enabled, payment card numbers are processed directly by Stripe and are never stored on 75golf.com servers.</li>
+  <li><strong>Guest account:</strong> When you first open Inside 75, the app creates an anonymous guest account linked to a random install ID so you can play immediately without entering a name or email.</li>
+  <li><strong>Saving your account (Apple, Google, or Email):</strong> You can save your account with Sign in with Apple, Sign in with Google, or a 6-digit email code (no passwords). We store your sign-in identity and email address only to authenticate your account and sync it across your devices.</li>
+  <li><strong>Cloud sync:</strong> When you are signed in, your profile (display name, optional handicap and playing surface, and safety acknowledgment), your club and clip bag setup, and your rounds, practice shots, and club metrics sync securely so they stay with you across devices or reinstalls.</li>
+  <li><strong>Buddy invite links:</strong> Signed-in members receive personal early-access links (<code>75golf.com/i/...</code>) to text to friends. When a friend joins with your link, you connect as buddies inside Inside 75 and your chosen display name is visible to your connected buddies.</li>
+  <li><strong>Deleting your account:</strong> Open <strong>Settings &gt; Account &gt; Delete account</strong> inside the app at any time to permanently delete your account, sign-in link, email address, and synced cloud data right away. You can also request deletion by emailing <a href="mailto:${MAIL}">${MAIL}</a>.</li>
 </ul>
-<h2>2. How We Use Information</h2>
+<h2>2. Optional Swing Data Sharing &amp; Problem Reports</h2>
 <ul>
-  <li>To process, confirm, ship, and support hardware kit orders.</li>
-  <li>To send product launch, shipping batch, and new-course announcements when you opt in.</li>
-  <li>To prevent fraud and maintain site reliability.</li>
+  <li><strong>Share swing data:</strong> To improve club reading accuracy, the app can send anonymized swing motion readings from your clip (or touch swipe path), shot results, session event logs, device details (model, OS, screen size, app version), and any optional nickname, handicap, or playing surface you enter in Players. You can turn this off at any time in <strong>Settings &gt; Feedback</strong> (<em>Share swing data: Off</em>), which immediately stops uploads and removes queued data on your device.</li>
+  <li><strong>Problem reports:</strong> When you tap <strong>Report a problem</strong>, the app sends the note you write, a screenshot (including any markup you draw), and recent session logs. Clip motion readings are included only if you check that box, and nothing is sent until you tap Send.</li>
+  <li><strong>Tuning updates:</strong> On startup, the app may fetch a small calibration tuning file. That download carries no personal information.</li>
+  <li><strong>What the app never collects:</strong> Inside 75 does not access or collect your contacts, precise location, photos, microphone, camera, or advertising identifiers. Wi-Fi network names and passwords typed during clip setup are stored encrypted on your device and stripped before any log or report is ever sent.</li>
 </ul>
-<p>We never sell your personal information or email address to third parties.</p>
-<h2>3. Data Storage &amp; Deletion</h2>
-<p>Website sign-ups and order reservations are stored securely with Supabase (United States). To request access to or deletion of your information at any time, email <a href="mailto:${MAIL}">${MAIL}</a> from the email address you used and we will delete it promptly.</p>
-<h2>4. Contact</h2>
+<h2>3. Bluetooth &amp; Local Network</h2>
+<p>Bluetooth is used solely to discover and configure Inside 75 clips during setup. During play, the app talks directly to your clips over your own Wi-Fi network (which is why iPad asks for Local Network access); that traffic stays on your local network.</p>
+<h2>4. Website (75golf.com) &amp; Hardware Orders</h2>
+<ul>
+  <li><strong>Waitlist &amp; Clip Kit orders:</strong> When you join early access or order a Clip Kit on 75golf.com, we collect the email address and shipping details you submit to fulfill and support your order and share shipping batch updates when you opt in.</li>
+  <li><strong>Payment processing:</strong> Checkout payments are processed directly by Stripe. Payment card numbers are never stored on 75golf.com servers.</li>
+  <li><strong>Site delivery &amp; analytics:</strong> 75golf.com is delivered through Cloudflare. We use lightweight aggregate analytics and campaign attribution (UTM parameters) to understand site visits without selling personal data.</li>
+</ul>
+<h2>5. Service Providers &amp; Data Storage</h2>
+<p>Account records, synced game data, website orders, and optional swing data are stored securely with <strong>Supabase</strong> (United States). Six-digit sign-in codes and order emails are delivered through <strong>Resend</strong> (United States). If you choose Sign in with Apple or Sign in with Google, Apple or Google processes your authentication under its own privacy policy. Uninstalling the app removes all data stored locally on your device.</p>
+<h2>6. Children's Privacy</h2>
+<p>Inside 75 is not directed to children under 13, and we do not knowingly collect personal information from children under 13.</p>
+<h2>7. Changes &amp; Contact</h2>
+<p>If our data practices change, we will update this page and its effective date before releasing a version with those changes. For privacy questions, data access, or deletion requests, email <a href="mailto:${MAIL}">${MAIL}</a>.</p>
 <p>75 Golf LLC · Ohio, United States · <a href="mailto:${MAIL}">${MAIL}</a></p>`;
 
 const termsHtml = `
@@ -2291,10 +2304,10 @@ const pages = {
   }), checkoutBody),
   'privacy.html': doc(head({
     title: 'Privacy Policy | Inside 75 (75golf.com)',
-    desc: 'How 75 Golf LLC collects, uses, and protects your information on 75golf.com.',
+    desc: 'How 75 Golf LLC collects, uses, and protects your information in the Inside 75 app and on 75golf.com.',
     p: '/privacy',
     lds: [crumbs('Privacy Policy', '/privacy')],
-  }), legalPage('privacy', 'Legal', 'Privacy Policy', 'Plain-English privacy details for 75golf.com and Inside 75 hardware orders.', privacyHtml)),
+  }), legalPage('privacy', 'Legal', 'Privacy Policy', 'Plain-English privacy details for the Inside 75 app, 75golf.com, and Clip Kit orders.', privacyHtml)),
   'terms.html': doc(head({
     title: 'Terms of Sale & Service | Inside 75',
     desc: 'Terms of sale, indoor golf safety notice, compatibility, and 1-year limited warranty for Inside 75 Clip Kits.',
