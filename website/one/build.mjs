@@ -343,6 +343,21 @@ const profModal = `<div class="ea-modal-bg" id="profModal" hidden role="dialog" 
   </div>
 </div>`;
 
+const invWelcomeModal = `<div class="ea-modal-bg" id="invWelcomeModal" hidden role="dialog" aria-modal="true" aria-labelledby="invWelcomeTitle">
+  <div class="ea-modal">
+    <button type="button" class="x" data-inv-close aria-label="Close invite welcome">&times;</button>
+    <div class="eyebrow">Personal Invite · Early Access Unlocked</div>
+    <h3 id="invWelcomeTitle">You're invited to Inside 75</h3>
+    <p class="ea-sub" id="invWelcomeSub">Your waitlist spot is skipped. Order your Clip Kit right away, grab the iPad beta app, or sign in to connect as buddies.</p>
+    <div style="display:grid;gap:10px;margin-top:6px">
+      <a class="btn primary" href="${page('/kit')}" style="width:100%">Order Your Clip Kit</a>
+      <a class="btn line" href="${esc(cfg.appStore)}" target="_blank" rel="noopener" style="width:100%">Get the iPad App (TestFlight)</a>
+      <button type="button" class="btn line sm" id="invConnectBtn" style="width:100%">Sign in to connect as buddies</button>
+    </div>
+    <p style="font-size:13px;color:var(--ink-3);margin:14px 0 0;text-align:center">Using the same email for checkout and app sign-in connects you and your buddy automatically.</p>
+  </div>
+</div>`;
+
 const cartDrawer = `<div class="scrim" data-cart-close hidden></div>
 <aside class="drawer" id="drawer" hidden aria-label="Shopping cart">
   <header><h3 style="margin:0">Your Cart</h3><button type="button" class="x" data-cart-close aria-label="Close cart">&times;</button></header>
@@ -355,7 +370,7 @@ const cartDrawer = `<div class="scrim" data-cart-close hidden></div>
     <a class="btn primary" id="goCheckout" href="${page('/checkout')}">Proceed to Checkout</a>
     <button type="button" class="btn line sm" data-cart-close>Continue Shopping</button>
   </div>
-</aside>${eaModal}${profModal}`;
+</aside>${eaModal}${profModal}${invWelcomeModal}`;
 
 // ---------- client-side runtime (cart, Early Access, UTM/ecommerce events, video switcher, 360 viewer, telemetry, checkout) ----------
 const clientConfig = {
@@ -725,6 +740,27 @@ document.querySelectorAll('form[data-ea-inline]').forEach(function(f){
   });
 });
 
+// Personal Invite Welcome Modal (shown once when landing from /i/CODE or ?invite=CODE)
+var invWM=$('invWelcomeModal');
+function openInvWelcome(inviter){
+  if(!invWM)return;
+  var t=$('invWelcomeTitle'),s=$('invWelcomeSub');
+  if(t)t.textContent=inviter?(inviter+' invited you to Inside 75'):"You're invited to Inside 75";
+  if(s)s.textContent=inviter
+    ?('Your waitlist spot is skipped. Order your Clip Kit right away, grab the iPad beta app, or sign in to connect with '+inviter+'.')
+    :'Your waitlist spot is skipped. Order your Clip Kit right away, grab the iPad beta app, or sign in to connect as buddies.';
+  invWM.hidden=false;
+}
+function closeInvWelcome(){if(invWM)invWM.hidden=true;}
+document.querySelectorAll('[data-inv-close]').forEach(function(b){b.addEventListener('click',closeInvWelcome);});
+if(invWM)invWM.addEventListener('click',function(e){if(e.target===invWM)closeInvWelcome();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeInvWelcome();});
+if($('invConnectBtn'))$('invConnectBtn').addEventListener('click',function(){
+  closeInvWelcome();
+  var pbtn=$('profNavBtn');
+  if(pbtn)pbtn.click();
+});
+
 // Auto-unlock if arriving with ?invite=CODE or ?code=CODE (including redirects from /i/CODE)
 try{
   var uq=new URLSearchParams(location.search);
@@ -735,6 +771,7 @@ try{
         eaSetCode(res.code,res.inviter_name||'');
         syncEarlyAccessUI();
         if(window.i75claimPendingInvite)window.i75claimPendingInvite(res.code);
+        openInvWelcome(res.inviter_name||'');
         try{
           uq.delete('invite');uq.delete('code');
           var qstr=uq.toString();
@@ -1849,7 +1886,7 @@ ${header('checkout', false)}
     </div>
     <div class="ea-share-box" style="background:var(--navy);color:#F6F5F0;border-color:rgba(255,255,255,0.12)">
       <h3 style="color:#fff">Download the Inside 75 Tablet App</h3>
-      <p style="color:rgba(246,245,240,0.82)">Grab the app on your iPad or Android tablet now and sign in with <strong id="doneAppEmail" style="color:#fff">your order email</strong> so your account and Early Access links are ready the moment your kit arrives.</p>
+      <p style="color:rgba(246,245,240,0.82)">Grab the app on your iPad or Android tablet now and sign in with <strong id="doneAppEmail" style="color:#fff">your order email</strong> so your account, buddy connection, and 5 Early Access links are ready the moment your kit arrives.</p>
       <div class="store-badges" style="margin-top:12px">
         ${storeBadge('apple', cfg.appStore)}
         ${storeBadge('play', cfg.googlePlay)}

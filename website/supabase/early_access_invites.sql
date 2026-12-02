@@ -108,7 +108,8 @@ $$;
 revoke all on function public.verify_early_access_code(text) from public;
 grant execute on function public.verify_early_access_code(text) to anon, authenticated;
 
--- 2) Atomic order completion: claims single-use member code and mints 5 new 75-XXXXXX codes tied to buyer_email
+-- 2) Atomic order completion: claims single-use member code (or reuses it for the same buddy who already signed in)
+--    and tops up buyer's 5 personal 75-XXXXXX codes without minting duplicates
 create or replace function public.complete_early_access_order(
   p_used_code text,
   p_buyer_email text,
@@ -127,6 +128,11 @@ declare
   v_ref text := upper(trim(coalesce(p_order_ref, '')));
   v_existing text[];
   v_invite record;
+  v_fresh boolean := false;
+  v_same_claimer boolean := false;
+  v_buyer_uid uuid := null;
+  v_have int := 0;
+  v_need int := 0;
   v_codes text[] := array[]::text[];
   v_cand text;
   v_tries int;
@@ -138,41 +144,81 @@ begin
   if exists (select 1 from public.early_access_orders where order_ref = v_ref) then
     select coalesce(array_agg(code order by created_at, code), array[]::text[])
       into v_existing
-      from public.early_access_invites
-     where order_ref = v_ref;
+      from (
+        select code, created_at
+          from public.early_access_invites
+         where (order_ref = v_ref or (lower(owner_email) = v_email and kind = 'member' and active = true))
+         order by created_at asc, code asc
+         limit 5
+      ) sub;
     return jsonb_build_object('ok', true, 'order_ref', v_ref, 'codes', to_jsonb(v_existing));
   end if;
 
-  select code, kind, max_uses, uses_count
+  select code, kind, max_uses, uses_count, claimed_by_email, claimed_by_user_id
     into v_invite
     from public.early_access_invites
    where code = v_code
      and active = true
-     and uses_count < max_uses
      for update;
 
   if not found then
     return jsonb_build_object('ok', false, 'error', 'invalid_or_used_code');
   end if;
 
-  update public.early_access_invites
-     set uses_count = uses_count + 1,
-         claimed_by_email = case when kind = 'member' then v_email else claimed_by_email end,
-         claimed_at = case when kind = 'member' then now() else claimed_at end
-   where code = v_invite.code;
+  v_fresh := (v_invite.uses_count < v_invite.max_uses);
+  v_same_claimer := (
+    v_invite.kind = 'member'
+    and lower(coalesce(v_invite.claimed_by_email, '')) = v_email
+    and not exists (select 1 from public.early_access_orders where used_code = v_invite.code)
+  );
+
+  if not v_fresh and not v_same_claimer then
+    return jsonb_build_object('ok', false, 'error', 'invalid_or_used_code');
+  end if;
+
+  if v_fresh then
+    update public.early_access_invites
+       set uses_count = uses_count + 1,
+           claimed_by_email = case when kind = 'member' then v_email else claimed_by_email end,
+           claimed_at = case when kind = 'member' then coalesce(claimed_at, now()) else claimed_at end
+     where code = v_invite.code;
+  end if;
 
   insert into public.early_access_orders (order_ref, buyer_email, used_code, kit_summary, shipping_state)
   values (v_ref, v_email, v_invite.code, left(coalesce(p_kit_summary, ''), 120), left(upper(trim(coalesce(p_shipping_state, ''))), 24));
 
-  for i in 1..5 loop
+  if v_same_claimer and v_invite.claimed_by_user_id is not null then
+    v_buyer_uid := v_invite.claimed_by_user_id;
+  else
+    select owner_user_id
+      into v_buyer_uid
+      from public.early_access_invites
+     where lower(owner_email) = v_email
+       and owner_user_id is not null
+       and kind = 'member'
+       and active = true
+     limit 1;
+  end if;
+
+  select count(*)
+    into v_have
+    from public.early_access_invites
+   where kind = 'member'
+     and active = true
+     and (
+       lower(owner_email) = v_email
+       or (v_buyer_uid is not null and owner_user_id = v_buyer_uid)
+     );
+
+  v_need := greatest(0, 5 - v_have);
+  for i in 1..v_need loop
     v_tries := 0;
     loop
       v_tries := v_tries + 1;
       v_cand := '75-' || lpad((floor(random() * 900000)::int + 100000)::text, 6, '0');
       begin
-        insert into public.early_access_invites (code, kind, owner_email, order_ref, max_uses)
-        values (v_cand, 'member', v_email, v_ref, 1);
-        v_codes := array_append(v_codes, v_cand);
+        insert into public.early_access_invites (code, kind, owner_email, owner_user_id, order_ref, max_uses)
+        values (v_cand, 'member', v_email, v_buyer_uid, v_ref, 1);
         exit;
       exception when unique_violation then
         if v_tries > 20 then
@@ -181,6 +227,21 @@ begin
       end;
     end loop;
   end loop;
+
+  select coalesce(array_agg(code order by created_at, code), array[]::text[])
+    into v_codes
+    from (
+      select code, created_at
+        from public.early_access_invites
+       where kind = 'member'
+         and active = true
+         and (
+           lower(owner_email) = v_email
+           or (v_buyer_uid is not null and owner_user_id = v_buyer_uid)
+         )
+       order by created_at asc, code asc
+       limit 5
+    ) sub;
 
   return jsonb_build_object('ok', true, 'order_ref', v_ref, 'codes', to_jsonb(v_codes));
 end;
@@ -221,7 +282,7 @@ begin
   return query
   select
     e.code,
-    'https://75golf.com/?invite=' || e.code as share_url,
+    'https://75golf.com/i/' || e.code as share_url,
     (e.uses_count >= e.max_uses) as claimed,
     e.claimed_at,
     e.created_at
